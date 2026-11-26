@@ -1,0 +1,6 @@
+CREATE TABLE notes (
+    id         BIGINT GENERATED ALWAYS AS IDENTITY,
+    text       VARCHAR(500) NOT NULL,
+    created_at TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    CONSTRAINT notes_pk PRIMARY KEY (id)
+);

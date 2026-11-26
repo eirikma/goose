@@ -1,6 +1,6 @@
 # #1 – Switch from SQLite to Fly Managed Postgres with Liquibase
 
-Status: **agreed – phase 1 done**
+Status: **agreed – phase 2 done**
 
 ## Goal
 Replace SQLite with Fly Managed Postgres (MPG). Schema changes are managed by Liquibase
@@ -140,3 +140,17 @@ behavioural).
   pointer to `.claude/skills/` in AGENTS.md so other agents find the skill. Deviations from
   dibber-api: `dbchangelog-latest.xsd` instead of 3.8, paths always without a leading `/`,
   forward-only and no test data in the changelog. `./gradlew build` green.
+- 2026-11-26: Phase 2 done. Liquibase 5.0.4 chosen (FSL-1.1-ALv2, agreed). Other versions:
+  postgresql 42.7.15, HikariCP 7.1.0, Testcontainers 2.0.5 (`testcontainers-postgresql`).
+  Liquibase analytics is turned off in `Migrations`. Deviations:
+  - The "a second store on the same connection source sees the data" test was dropped (it
+    proved nothing beyond the first test). Instead, `RollbackConnectionSourceTest` proves
+    that changes from one test are gone in the next, and that each transaction is a savepoint.
+  - `DatabaseConfigTest` is plain `@Test`s: the `tabletest` skill is not installed in this
+    environment.
+  - Reused containers carry the label `org.testcontainers.hash` (not `…reuse=true`). The
+    kill command in the skill was fixed.
+  - Evidence: after a reuse, `./gradlew test --rerun` takes 2 s for 21 tests. The DB tests
+    take about 10 ms each, and `MigrationsTest` takes 1.25 s (the first touch of the
+    environment plus 2 migrations of a scratch database). Kill and re-run creates a new
+    container and the next run reuses it.
