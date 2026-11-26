@@ -1,6 +1,6 @@
 # #1 – Switch from SQLite to Fly Managed Postgres with Liquibase
 
-Status: **agreed – phase 2 done**
+Status: **agreed – phase 3 done (not merged: needs DATABASE_URL in Fly first)**
 
 ## Goal
 Replace SQLite with Fly Managed Postgres (MPG). Schema changes are managed by Liquibase
@@ -154,3 +154,21 @@ behavioural).
     take about 10 ms each, and `MigrationsTest` takes 1.25 s (the first touch of the
     environment plus 2 migrations of a scratch database). Kill and re-run creates a new
     container and the next run reuses it.
+- 2026-11-26: Phase 3 done. `module()` now defaults to `postgresNoteStore(databaseUrlFromEnvironment())`
+  (`Database.kt`): Hikari (max 3), Liquibase at startup, and the pool closed on
+  `ApplicationStopped`. Deviations and additions:
+  - The README's run and database sections were updated already in this phase, because
+    `./gradlew run` now needs `docker compose up -d db`. The project rules still follow in
+    phase 4.
+  - A new read-only wiring test: the app starts from a `postgres://` URL against the shared
+    test database and serves `/`.
+  - Compose: a `db` service (postgres:17-alpine, `127.0.0.1:5432`, volume `goose-pgdata`,
+    healthcheck), and `app` gets `DATABASE_URL` plus `depends_on: service_healthy`.
+    `POSTGRES_PASSWORD` was added to `.env.example`.
+  - Evidence: `./gradlew build` green (22 tests). After the route tests, `notes` in the test
+    container is empty, so rollback works through `testApplication`. A local
+    `./gradlew run` against compose-db: Liquibase ran `001.1`, `/health` returned `ok`, and
+    `POST /notes` saved the note (row in `notes`).
+  - Risk for production: if Fly's `DATABASE_URL` points at PgBouncer in transaction mode,
+    pgjdbc's server-side prepared statements can fail. Check the logs on the first deploy.
+    The fix is `prepareThreshold=0` in the URL.

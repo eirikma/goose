@@ -5,9 +5,20 @@ Inneholder et enkelt notat-eksempel som viser htmx-mønsteret (POST/DELETE som r
 
 ## Kjør lokalt
 
+Krever Docker (Postgres lokalt og Testcontainers i testene).
+
 ```sh
-./gradlew run          # http://localhost:8080
-./gradlew test
+docker compose up -d db   # Postgres 17 på localhost:5432
+./gradlew run             # http://localhost:8080
+./gradlew test            # starter (eller gjenbruker) en Postgres-container
+```
+
+Testene går mot ekte Postgres. For at containeren skal gjenbrukes mellom kjøringer, sett
+`testcontainers.reuse.enable=true` i `~/.testcontainers.properties`. Hver test kjører i en
+transaksjon som rulles tilbake. Mistenker du at test-containeren er forurenset, fjern den:
+
+```sh
+docker rm -f $(docker ps -q --filter label=org.testcontainers.hash --filter ancestor=postgres:17-alpine)
 ```
 
 Med Docker:
@@ -23,20 +34,25 @@ docker run --rm -p 8080:8080 goose
 src/main/kotlin/goose/
   Application.kt   ruter, oppstart, PWA-endepunkter
   Views.kt         HTML med kotlinx.html (hele siden + htmx-fragmenter)
-  NoteStore.kt     lagring: SQLite via JDBC (+ in-memory for tester)
+  NoteStore.kt     NoteStore-grensesnittet
+  PostgresNoteStore.kt, ConnectionSource.kt, Database.kt, DatabaseConfig.kt, Migrations.kt
+                   lagring: Postgres via JDBC, pool, oppkobling og Liquibase
 src/main/resources/
+  db/changelog/    Liquibase-changelog (én chg-NNN-mappe per feature)
   pwa/             manifest.webmanifest og sw.js (serveres fra roten)
   static/          css, js (htmx er vendret inn), ikoner
 ```
 
 ## Database
 
-SQLite via ren JDBC (`org.xerial:sqlite-jdbc`), i WAL-modus. Filen styres av `DB_PATH`:
-lokalt blir den `./data/goose.db` (ignorert av git), i containeren `/data/goose.db` på et volum.
-Skjemaet migreres ved oppstart med `PRAGMA user_version` – legg nye steg til i
-`SqliteNoteStore.migrate()`.
+Postgres via ren JDBC med en liten HikariCP-pool. Tilkoblingen leses fra `DATABASE_URL`
+(`postgres://bruker:passord@vert:port/db`), og lokalt er standarden databasen fra
+`docker compose up -d db`.
 
-Backup er bare å kopiere filen, helst med `sqlite3 goose.db ".backup backup.db"` mens appen kjører.
+Skjemaet migreres med Liquibase ved oppstart. Changeloggen ligger i
+`src/main/resources/db/changelog/`: `db-changelog-master.xml` inkluderer én
+`chg-NNN/chg-NNN-<feature>.xml` per feature, og changesetene der peker på `.sql`-filer.
+Se `.claude/rules/shared/liquibase.md` og skillet `new-changeset`.
 
 PWA-krav: appen må serveres over HTTPS (localhost er unntatt) for at service workeren
 skal registreres og appen kan installeres. Både Fly.io og Caddy gir deg det automatisk.
@@ -45,7 +61,8 @@ skal registreres og appen kan installeres. Både Fly.io og Caddy gir deg det aut
 
 ```sh
 fly launch --no-deploy   # bruk eksisterende fly.toml, velg unikt appnavn
-fly volumes create goose_data --size 1 --region arn
+fly mpg create --region arn          # Fly Managed Postgres (betalt, alltid på)
+fly mpg attach <cluster-id> -a <app> # setter DATABASE_URL som secret
 fly deploy
 ```
 
@@ -68,5 +85,4 @@ via deploy-jobben som ligger kommentert ut i workflowen.
 
 ## Neste steg
 
-- Automatisk backup av SQLite-filen, f.eks. med Litestream til S3-kompatibel lagring.
 - Husk å øke `CACHE`-navnet i `sw.js` når statiske filer endres.

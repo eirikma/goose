@@ -29,7 +29,7 @@ fun main() {
         .start(wait = true)
 }
 
-fun Application.module(store: NoteStore = defaultNoteStore()) {
+fun Application.module(store: NoteStore = postgresNoteStore(databaseUrlFromEnvironment())) {
     install(CallLogging)
     monitor.subscribe(ApplicationStopped) { (store as? AutoCloseable)?.close() }
     install(Compression)

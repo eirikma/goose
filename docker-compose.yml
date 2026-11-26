@@ -1,6 +1,25 @@
-# For egen VPS: app + Caddy (automatisk HTTPS via Let's Encrypt).
+# For egen VPS: app + Postgres + Caddy (automatisk HTTPS via Let's Encrypt).
 # Sett DOMAIN i .env (se .env.example) og pek DNS-en til serveren.
+# Lokal utvikling: `docker compose up -d db` og så `./gradlew run`.
 services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: goose
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-goose}
+      POSTGRES_DB: goose
+    # Bare tilgjengelig fra maskinen selv, slik at `./gradlew run` lokalt når databasen.
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - goose-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U goose -d goose"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   app:
     image: ghcr.io/eirikma/goose:latest
     build: .
@@ -8,9 +27,13 @@ services:
     environment:
       PORT: "8080"
       DB_PATH: /data/goose.db
+      DATABASE_URL: postgres://goose:${POSTGRES_PASSWORD:-goose}@db:5432/goose
     volumes:
       - goose-data:/data
     mem_limit: 512m
+    depends_on:
+      db:
+        condition: service_healthy
 
   caddy:
     image: caddy:2-alpine
@@ -30,5 +53,6 @@ services:
 
 volumes:
   goose-data:
+  goose-pgdata:
   caddy-data:
   caddy-config:

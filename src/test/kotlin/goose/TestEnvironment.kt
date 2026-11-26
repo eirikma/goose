@@ -23,6 +23,11 @@ object TestEnvironment {
     /** Hoveddatabasen i containeren, ferdig migrert. */
     val dataSource: DataSource by lazy { dataSourceFor(container.databaseName).also(Migrations::apply) }
 
+    /** Hoveddatabasen som `DATABASE_URL`, slik produksjon får den. */
+    val databaseUrl: String
+        get() = "postgres://${container.username}:${container.password}@${container.host}:" +
+            "${container.getMappedPort(POSTGRES_PORT)}/${container.databaseName}"
+
     /** En tilkoblingskilde til en annen database i samme container, for tester som ikke kan rulles tilbake. */
     fun dataSourceFor(database: String): DataSource = PGSimpleDataSource().apply {
         serverNames = arrayOf(container.host)
