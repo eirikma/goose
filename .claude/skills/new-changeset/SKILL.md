@@ -41,8 +41,7 @@ Skip this when you only add a change set to an existing, already included folder
 - If startup fails with a checksum error because you edited an undeployed change set, the
   reused container still has the old version. Remove it and re-run:
   ```sh
-  docker ps --filter label=org.testcontainers.reuse=true
-  docker rm -f <container-id>
+  docker rm -f $(docker ps -q --filter label=org.testcontainers.hash --filter ancestor=postgres:17-alpine)
   ```
 
 ## Checklist
