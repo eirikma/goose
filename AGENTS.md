@@ -16,6 +16,10 @@ Codex, …) must read them explicitly.
 When a shared rule and a project rule conflict, the project rule wins. Keep project-specific
 names and paths out of `shared/`.
 
+Procedures for recurring tasks are skills in `.claude/skills/<name>/SKILL.md` (for example,
+`new-changeset` for database changes). Claude Code finds them itself. Other agents should
+read the relevant `SKILL.md` before such a task.
+
 Plans go in `workflow/plans/`.
 
 ## Non-negotiables
