@@ -1,5 +1,5 @@
 # --- Bygg ---
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 WORKDIR /src
 
 # Last ned Gradle og avhengigheter i et eget lag, så de caches mellom bygg
@@ -11,7 +11,7 @@ COPY src src
 RUN ./gradlew --no-daemon installDist -x test
 
 # --- Kjøring ---
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 RUN addgroup -S app && adduser -S app -G app \
     && mkdir /data && chown app:app /data
 WORKDIR /app

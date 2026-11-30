@@ -30,7 +30,7 @@ fun main() {
 }
 
 fun Application.module(store: NoteStore = postgresNoteStore(databaseUrlFromEnvironment())) {
-    install(CallLogging)
+    install(CallLogging) { disableDefaultColors() }
     monitor.subscribe(ApplicationStopped) { (store as? AutoCloseable)?.close() }
     install(Compression)
 

@@ -7,7 +7,7 @@
 ./gradlew run          # http://localhost:8080
 docker build -t goose . && docker run --rm -p 8080:8080 goose
 ```
-Java 21 (Temurin) overalt: Gradle-toolchain, CI og Docker-images.
+Java 25 (Temurin) overalt: Gradle-toolchain, CI og Docker-images.
 
 ## CI og deploy (`.github/workflows/ci.yml`)
 - Pull request: `test`.
