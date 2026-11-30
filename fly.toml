@@ -9,13 +9,9 @@ primary_region = 'arn'
 [build]
   dockerfile = 'Dockerfile'
 
+# DATABASE_URL er en secret, satt av `fly mpg attach`.
 [env]
-  DB_PATH = '/data/goose.db'
   PORT = '8080'
-
-[[mounts]]
-  source = 'goose_data'
-  destination = '/data'
 
 [http_service]
   internal_port = 8080

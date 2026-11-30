@@ -1,20 +1,29 @@
 # Goose – prosjektoversikt
 
-Goose er en liten PWA i Kotlin: **Ktor (CIO) + kotlinx.html + htmx**, med SQLite som lagring,
-pakket som container. Foreløpig inneholder den et notat-eksempel som viser htmx-mønsteret.
+Goose er en liten PWA i Kotlin: **Ktor (CIO) + kotlinx.html + htmx**, med Postgres som lagring
+(Fly Managed Postgres i produksjon), pakket som container. Foreløpig inneholder den et
+notat-eksempel som viser htmx-mønsteret.
 
 ## Kodekart
 ```
 src/main/kotlin/goose/
-  Application.kt   main(), Application.module(store), ruter, PWA-endepunkter
-  Views.kt         kotlinx.html-visninger: hele siden + htmx-fragmenter
-  NoteStore.kt     Note, NoteStore-grensesnitt, SqliteNoteStore, InMemoryNoteStore
+  Application.kt         main(), Application.module(store), ruter, PWA-endepunkter
+  Views.kt               kotlinx.html-visninger: hele siden + htmx-fragmenter
+  NoteStore.kt           Note og NoteStore-grensesnittet
+  PostgresNoteStore.kt   NoteStore mot Postgres via ConnectionSource
+  ConnectionSource.kt    én transaksjon per kall; PooledConnectionSource for produksjon
+  Database.kt            postgresNoteStore(url): pool, migrering, lukking ved stopp
+  DatabaseConfig.kt      DATABASE_URL (postgres://) → JDBC-innstillinger
+  Migrations.kt          kjører Liquibase-changeloggen
 src/main/resources/
-  pwa/             sw.js og manifest.webmanifest (serveres fra roten)
-  static/          css, js (htmx er vendret inn), ikoner
+  db/changelog/          Liquibase: master-XML + chg-NNN/ per feature (XML + SQL)
+  pwa/                   sw.js og manifest.webmanifest (serveres fra roten)
+  static/                css, js (htmx er vendret inn), ikoner
 src/test/kotlin/goose/
-  ApplicationTest.kt      HTTP-tester mot module(InMemoryNoteStore())
-  SqliteNoteStoreTest.kt  tester mot ekte SQLite-fil
+  TestEnvironment.kt            delt, gjenbrukt Postgres-container + withRollback { }
+  RollbackConnectionSource.kt   én tilkobling som alltid rulles tilbake
+  ApplicationTest.kt            HTTP-tester mot module(PostgresNoteStore(connections))
+  *Test.kt                      store-, migrerings-, pool- og konfig-tester
 ```
 
 ## Domenespråk
@@ -29,7 +38,8 @@ src/test/kotlin/goose/
 - `<html lang="no">`.
 
 ## Prosjektspesifikke valg
-- Databasefil: `DB_PATH`, lokalt `./data/goose.db` (ignorert av git), i container
-  `/data/goose.db` på et volum.
-- Nye migreringssteg legges til i `SqliteNoteStore.migrate()`.
+- Database: `DATABASE_URL` (secret i Fly, satt av `fly mpg attach`). Lokalt er standarden
+  `postgres://goose:goose@localhost:5432/goose` fra `docker compose up -d db`.
+- Skjemaendringer er nye Liquibase-changesets under `src/main/resources/db/changelog/`. Bruk
+  skillet `new-changeset`. Endre aldri et changeset som er deployet (merget til `main`).
 - Endres noe under `static/`, skal `CACHE` i `src/main/resources/pwa/sw.js` økes (`goose-vN`).

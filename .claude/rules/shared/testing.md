@@ -10,7 +10,7 @@ paths:
 - Use `kotlin.test` on the JUnit 5 platform. Test names are backtick sentences that describe
   behaviour.
 - Prefer hand-written fakes (an in-memory implementation of the interface) over mocking
-  libraries.
+  libraries, except for the database: use the real database (see below).
 - Test through public APIs: HTTP via `testApplication`, stores via their interface.
 - Each test builds its own fixture. Use temp directories for files. Never share mutable state
   between tests.

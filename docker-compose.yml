@@ -26,10 +26,7 @@ services:
     restart: unless-stopped
     environment:
       PORT: "8080"
-      DB_PATH: /data/goose.db
       DATABASE_URL: postgres://goose:${POSTGRES_PASSWORD:-goose}@db:5432/goose
-    volumes:
-      - goose-data:/data
     mem_limit: 512m
     depends_on:
       db:
@@ -52,7 +49,6 @@ services:
       - app
 
 volumes:
-  goose-data:
   goose-pgdata:
   caddy-data:
   caddy-config:

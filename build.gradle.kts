@@ -20,8 +20,6 @@ dependencies {
     implementation("io.ktor:ktor-server-call-logging:$ktorVersion")
     implementation("io.ktor:ktor-server-compression:$ktorVersion")
     implementation("ch.qos.logback:logback-classic:1.6.6")
-    // Inneholder native biblioteker for macOS, Linux (glibc og musl/Alpine) og Windows.
-    implementation("org.xerial:sqlite-jdbc:3.54.1.0")
     implementation("org.postgresql:postgresql:42.7.15")
     // Postgres er en nettverkstjeneste: en liten pool sparer oppkoblingstid per forespørsel.
     implementation("com.zaxxer:HikariCP:7.1.0")

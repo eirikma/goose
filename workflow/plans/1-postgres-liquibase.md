@@ -1,6 +1,6 @@
 # #1 – Switch from SQLite to Fly Managed Postgres with Liquibase
 
-Status: **agreed – phase 3 done (not merged: needs DATABASE_URL in Fly first)**
+Status: **all phases done – awaiting PR (merge requires DATABASE_URL in Fly first)**
 
 ## Goal
 Replace SQLite with Fly Managed Postgres (MPG). Schema changes are managed by Liquibase
@@ -172,3 +172,16 @@ behavioural).
   - Risk for production: if Fly's `DATABASE_URL` points at PgBouncer in transaction mode,
     pgjdbc's server-side prepared statements can fail. Check the logs on the first deploy.
     The fix is `prepareThreshold=0` in the URL.
+- 2026-11-26: Phase 4 done. SQLite, `InMemoryNoteStore`, `SqliteNoteStoreTest` and
+  `sqlite-jdbc` were removed. `/data`, `DB_PATH` and `VOLUME` were removed from the
+  `Dockerfile`, `fly.toml` and compose. `sqlite-jdbc.md` was replaced by `postgres-jdbc.md`.
+  `project/overview.md`, `project/build-and-deploy.md`, `shared/ktor.md` and
+  `shared/testing.md` were updated. Deviations:
+  - `data/` stays in `.gitignore`: the old local SQLite folder still exists, and removing the
+    line would make it show up as untracked.
+  - Evidence: `./gradlew build` green (21 tests). The Docker image was built and started
+    against compose-db with only `DATABASE_URL`: `/health` returned `ok` and the front page
+    showed the existing note.
+  - Production impact on the first deploy: the machine is started without the `goose_data`
+    mount. The volume is left behind unused and can be deleted with `fly volumes destroy`
+    by the human.
