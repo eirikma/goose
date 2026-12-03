@@ -4,7 +4,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
-import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
@@ -29,9 +28,8 @@ fun main() {
         .start(wait = true)
 }
 
-fun Application.module(store: NoteStore = defaultNoteStore()) {
-    install(CallLogging)
-    monitor.subscribe(ApplicationStopped) { (store as? AutoCloseable)?.close() }
+fun Application.module(store: NoteStore = postgresNoteStore(databaseUrlFromEnvironment())) {
+    install(CallLogging) { disableDefaultColors() }
     install(Compression)
 
     // Service worker og manifest må ligge på roten for å kontrollere hele appen.

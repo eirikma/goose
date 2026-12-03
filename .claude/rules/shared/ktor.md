@@ -24,6 +24,7 @@ paths:
   missing, not on every request.
 
 ## Testing
-- Test through HTTP with `testApplication { application { module(fake) } }`.
+- Test through HTTP with `testApplication { application { module(dep) } }`. For database-backed
+  stores, `dep` is the real store on a rolled-back connection (see `testing.md`).
 - Assert both status and the relevant part of the body.
 - Use real implementations behind the interface only in their own focused tests.
